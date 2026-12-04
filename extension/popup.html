@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GitHub account rules</title>
+  <link rel="stylesheet" href="popup.css">
+  <script defer src="rules.js"></script>
+  <script defer src="popup.js"></script>
+</head>
+<body>
+  <header><span class="mark" aria-hidden="true">⇄</span><div><div class="eyebrow">GITHUB ACCOUNT SWITCHER</div><h1>Account rules</h1></div></header>
+  <form id="editor" autocomplete="off" spellcheck="false">
+    <fieldset id="fields" disabled>
+      <section><h2><label for="fallback">Default account</label></h2>
+        <p id="default-help">Use this account on GitHub pages without a matching organization rule.</p>
+        <div class="handle"><span aria-hidden="true">@</span><input id="fallback" placeholder="personal-login" aria-describedby="default-help"></div>
+        <small>Leave blank to switch only on pages matching your rules.</small>
+      </section>
+      <section><h2>Organization rules</h2><p>Match the owner in <code>github.com/owner/repo</code>.</p>
+        <div id="rows"></div><div id="empty">No organization rules yet.</div>
+        <button id="add" class="add" type="button"><span aria-hidden="true">+</span> Add rule</button>
+      </section>
+    </fieldset>
+    <footer><div id="status" role="status" aria-live="polite">Loading rules…</div><button id="save" class="primary" disabled>Save rules</button></footer>
+  </form>
+  <template id="row"><div class="row">
+    <label>Organization<input class="org" placeholder="octo-labs"></label>
+    <label>Account<input class="account" placeholder="work-login"></label>
+    <button class="remove" type="button" aria-label="Remove rule" title="Remove rule">×</button>
+  </div></template>
+</body>
+</html>
