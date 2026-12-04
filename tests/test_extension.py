@@ -2,8 +2,10 @@
 import hashlib
 import json
 from pathlib import Path
+import re
 import tempfile
 import unittest
+from urllib.parse import quote
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -13,30 +15,29 @@ EXT_ID = hashlib.sha256(str(EXTENSION).encode()).hexdigest()[:32].translate(
     str.maketrans('0123456789abcdef', 'abcdefghijklmnop'))
 POPUP = f'chrome-extension://{EXT_ID}/popup.html'
 RULES = {'defaultAccount': 'home', 'organizations': {'octo-labs': 'work'}}
+PULL = 'https://github.com/Octo-Labs/widget/pull/7'
+VOLTRON = '/_view_fragments/voltron/pull_requests/show/:user_id/:repository/:id/pull_request_layout(.:format)'
 
-# The display name of a different active account also reads "work". An expired
-# session has the exact login. Neither is an eligible target.
-PAGE = '''<!doctype html><meta name="user-login" content="personal">
-<meta name="route-pattern" content="/:user_id/:repository">
-<header><button data-login="personal" aria-label="Open user navigation menu">Profile</button></header>
-<div role="heading" aria-label="personal" hidden><button id="switcher" aria-label="Account switcher"
- data-telemetry-action="global.user_menu.open_account_switcher">Switch account</button></div>
-<ul role="menu" aria-labelledby="switcher" hidden>
-<li role="menuitem" data-telemetry-action="global.user_menu.switch_account"><span data-component="ActionList.Item.Label">work-2</span><span>work</span></li>
-<li role="menuitem"><span data-component="ActionList.Item.Label">work</span></li>
-<li role="menuitem" data-telemetry-action="global.user_menu.switch_account"><span data-component="ActionList.Item.Label">WoRK</span><span>Person</span></li>
-</ul><script>
-let log = JSON.parse(sessionStorage.testEvents || '[]');
-function record(event) { log.push(event); sessionStorage.testEvents = JSON.stringify(log); }
-document.querySelector('header button').onclick = event => {
-  record('profile'); event.target.ariaLabel = 'Close user navigation menu';
-  setTimeout(() => document.querySelector('[role="heading"]').hidden = false, 30);
-};
-switcher.onclick = () => { record('switcher'); document.querySelector('ul').hidden = false; };
-for (const item of document.querySelectorAll('li')) item.onclick = () => {
-  record(item.textContent); location.reload();
-};
-</script>'''
+# Captured from a pull request page that a signed-in account could not see.
+PAGE = '''<!doctype html><title>Page not found · GitHub</title><meta name="user-login" content="personal">
+<meta name="route-pattern" content="''' + VOLTRON + '''">
+<meta name="fetch-nonce" content="v2:page-nonce"><meta name="release" content="page-release">'''
+
+# A different active account has the display name "work". Only the exact login
+# with a live session is a switch target.
+ACCOUNTS = {'stashedAccounts': [
+    {'login': 'work-2', 'name': 'work', 'avatarUrl': '', 'userSessionId': 11},
+    {'login': 'WoRK', 'name': 'Person', 'avatarUrl': '', 'userSessionId': 22},
+]}
+EXPIRED = {'stashedAccounts': [
+    {'login': 'work-2', 'name': 'work', 'avatarUrl': '', 'userSessionId': 11},
+    {'login': 'work', 'name': 'Person', 'avatarUrl': '', 'userSessionId': None},
+]}
+NONE = {'stashedAccounts': []}
+
+
+def form(request):
+    return dict(re.findall(r'name="([^"]+)"\r\n\r\n([^\r]*)', request.post_data))
 
 
 class ExtensionTest(unittest.TestCase):
@@ -64,46 +65,72 @@ class ExtensionTest(unittest.TestCase):
         self.page.close()
         self.popup.close()
 
-    def fixture(self, url='https://github.com/Octo-Labs/widget/issues', html=PAGE):
-        self.page.route('https://github.com/**', lambda route: route.fulfill(content_type='text/html', body=html))
+    def fixture(self, url=PULL, html=PAGE, accounts=ACCOUNTS, status=200, result={'success': True, 'return_to': None}):
+        self.loads, self.switches = [], []
+        def page(route):
+            self.loads.append(route.request.url)
+            route.fulfill(content_type='text/html', body=html)
+        def switch(route):
+            self.switches.append(route.request)
+            route.fulfill(status=status, json=result)
+        self.page.route('https://github.com/**', page)
+        self.page.route('https://github.com/_side-panels/user.json', lambda route: route.fulfill(json=accounts))
+        self.page.route('https://github.com/switch_account', switch)
         self.page.goto(url)
 
-    def test_exact_active_account_then_reload_without_retry(self):
+    def until(self, check, failure):
+        for _ in range(60):
+            if check():
+                return
+            self.page.wait_for_timeout(50)
+        self.fail(failure)
+
+    def test_switches_to_exact_active_session_then_reloads_once(self):
         self.fixture()
-        self.page.wait_for_function('JSON.parse(sessionStorage.testEvents || "[]").length === 3')
-        self.page.wait_for_load_state()
+        self.until(lambda: self.switches, 'no POST /switch_account')
+        self.until(lambda: len(self.loads) == 2, 'no reload after the switch')
         self.page.wait_for_timeout(500)
-        self.assertEqual(json.loads(self.page.evaluate('sessionStorage.testEvents')),
-                         ['profile', 'switcher', 'WoRKPerson'])
+        self.assertEqual([(r.method, form(r)) for r in self.switches],
+                         [('POST', {'user_session_id': '22', 'from': 'nav_panel'})])
+        headers = self.switches[0].headers
+        self.assertEqual((headers['x-fetch-nonce'], headers['github-verified-fetch'], headers['accept']),
+                         ('v2:page-nonce', 'true', 'application/json'))
+        self.assertEqual(len(self.loads), 2)
+
+    def test_expired_or_similar_login_offers_sign_in(self):
+        self.fixture(accounts=EXPIRED)
+        link = self.page.get_by_role('link', name='Sign in as @work')
+        expect(link).to_have_attribute('href',
+            f'https://github.com/login?add_account=1&login=work&return_to={quote(PULL, safe="")}')
+        expect(self.page.get_by_text('Use @work for octo-labs')).to_be_visible()
+        self.assertEqual(self.switches, [])
+        self.page.get_by_role('button', name='Dismiss suggestion').click()
+        expect(self.page.get_by_role('complementary')).to_have_count(0)
+
+    def test_refused_switch_offers_sign_in_without_reload(self):
+        self.fixture(status=422, result={'error': 'Unable to switch', 'reason': 'invalid'})
+        expect(self.page.get_by_role('link', name='Sign in as @work')).to_be_visible()
+        self.assertEqual((len(self.switches), len(self.loads)), (1, 1))
 
     def test_special_routes_default_and_signed_out(self):
-        self.fixture('https://github.com/another', PAGE.replace('/:user_id/:repository', '/:user_id(.:format)'))
+        self.fixture('https://github.com/another', PAGE.replace(VOLTRON, '/:user_id(.:format)'), NONE)
         expect(self.page.get_by_text('Use @home for another')).to_be_visible()
         self.page.evaluate('''() => { history.pushState({}, '', '/settings/profile');
           document.querySelector('[name="route-pattern"]').content = '/settings/profile';
           document.dispatchEvent(new Event('turbo:load')); }''')
         expect(self.page.get_by_text('Use @home for GitHub')).to_be_visible()
-        self.page.evaluate('''() => { history.pushState({}, '', '/Octo-Labs');
+        self.page.evaluate('''() => { history.pushState({}, '', '/Octo-Labs/widget/issues/3');
           document.querySelector('[name="user-login"]').content = '';
-          document.querySelector('[name="route-pattern"]').content = '/:user_id(.:format)'; }''')
+          document.querySelector('[name="route-pattern"]').content =
+            '/_view_fragments/issues/show/:user_id/:repository/:id/issue_layout(.:format)'; }''')
         expect(self.page.get_by_role('complementary')).to_have_count(0)
         self.page.evaluate('document.querySelector(\'[name="user-login"]\').content = "WORK"')
         expect(self.page.get_by_role('complementary')).to_have_count(0)
         self.page.evaluate('document.querySelector(\'[name="user-login"]\').content = "personal"')
         expect(self.page.get_by_text('Use @work for octo-labs')).to_be_visible()
 
-    def test_ambiguous_login_is_not_clicked(self):
-        html = PAGE.replace('>work-2<', '>work<')
-        self.fixture(html=html)
-        self.page.wait_for_function('!document.querySelector("ul").hidden')
-        self.page.wait_for_timeout(550)
-        self.assertEqual(json.loads(self.page.evaluate('sessionStorage.testEvents')), ['profile', 'switcher'])
-        expect(self.page.get_by_text('Use @work for octo-labs')).to_be_visible()
-        self.page.get_by_role('button', name='Dismiss suggestion').click()
-        expect(self.page.get_by_role('complementary')).to_have_count(0)
-
     def test_popup_save_validation_removal_and_live_sync(self):
-        self.fixture(html=PAGE.replace('<header>', '<div>').replace('</header>', '</div>'))
+        self.fixture(accounts=NONE)
         expect(self.page.get_by_text('Use @work for octo-labs')).to_be_visible()
         self.popup.get_by_label('Default account').fill(' Other ')
         self.popup.get_by_role('button', name='Add rule').click()
