@@ -1,10 +1,12 @@
 (() => {
+  const accounts = ['octo-personal', 'octo-work', 'octo-labs-bot', 'a-very-long-github-username-1234'];
   const scenarios = {
-    'signed-in': ['octo-personal', 'octo-work', 'octo-labs-bot', 'a-very-long-github-username-1234'],
-    'no-github-tab': null,
+    'signed-in': { logins: accounts },
+    'no-github-tab': { logins: null },
+    'saved-rules': { logins: accounts, settings: { defaultAccount: 'octo-personal', organizations: { 'octo-labs': 'octo-work' } } },
   };
-  const logins = scenarios[new URL(document.currentScript.src).searchParams.get('scenario')];
-  const store = { settings: { defaultAccount: 'octo-personal', organizations: { 'octo-labs': 'octo-work' } } };
+  const { logins, settings } = scenarios[new URL(document.currentScript.src).searchParams.get('scenario')];
+  const store = settings ? { settings } : {};
   const listeners = [];
 
   window.chrome = {

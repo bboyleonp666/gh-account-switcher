@@ -5,13 +5,13 @@ const AccountRules = (() => {
 
   function fromRows(defaultValue, rows) {
     const defaultAccount = normalize(defaultValue);
-    if (defaultAccount && !login.test(defaultAccount)) throw new Error('Enter a default username, not a URL or an @handle.');
+    if (defaultAccount && !login.test(defaultAccount)) throw new Error('Enter the default account without @ or a URL.');
     const organizations = Object.create(null);
     for (const [index, [orgValue, accountValue]] of rows.entries()) {
       const org = normalize(orgValue);
       const account = normalize(accountValue);
       if (!org && !account) continue;
-      if (!login.test(org) || !login.test(account)) throw new Error(`Rule ${index + 1} needs an organization and a username, without @ or /. `);
+      if (!login.test(org) || !login.test(account)) throw new Error(`Rule ${index + 1} needs an owner and an account, without @ or /.`);
       if (Object.hasOwn(organizations, org)) throw new Error(`Rule ${index + 1}: ${org} already has a rule.`);
       organizations[org] = account;
     }

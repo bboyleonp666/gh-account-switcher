@@ -1,7 +1,7 @@
 (() => {
   const $ = selector => document.querySelector(selector);
   const fields = $('#fields'), rows = $('#rows'), save = $('#save'), menu = $('#accounts');
-  let dirty = false, revision = 0, logins = [];
+  let dirty = false, firstRun = false, revision = 0, logins = [];
   let menuState = { field: null, query: '', active: -1 };
 
   function status(message, error = false) {
@@ -62,13 +62,20 @@
     field.dispatchEvent(new Event('input', { bubbles: true }));
     closeMenu();
   }
+  function pickFirstAccount() {
+    if (!firstRun || !logins.length || dirty || $('#fallback').value) return;
+    $('#fallback').value = logins[0];
+    edited();
+  }
   function show(value, message) {
     closeMenu();
+    firstRun = value === undefined;
     try {
       const settings = AccountRules.read(value);
       $('#fallback').value = settings.defaultAccount;
       rows.replaceChildren();
       for (const [org, account] of Object.entries(settings.organizations)) add(org, account);
+      if (!rows.children.length) add();
       status(message);
       fields.disabled = false;
       save.disabled = true;
@@ -129,11 +136,14 @@
     .then(accounts => {
       logins = accounts;
       setMenu(menuState);
-      $('#accounts-hint').textContent = logins.length ? 'Choose a signed-in account or type a username.'
+      pickFirstAccount();
+      $('#accounts-hint').textContent = logins.length ? 'Choose one of your signed-in accounts, or type another.'
         : 'Open this on a signed-in GitHub tab to choose from your accounts.';
     });
   const initial = revision;
   chrome.storage.sync.get('settings').then(({ settings }) => {
-    if (initial === revision) show(settings, 'Saved in Chrome storage');
+    if (initial !== revision) return;
+    show(settings, settings === undefined ? 'No rules saved yet' : 'Saved in Chrome storage');
+    pickFirstAccount();
   }).catch(() => status('Cannot read Chrome storage. Reopen to retry.', true));
 })();

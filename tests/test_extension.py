@@ -169,7 +169,7 @@ class ExtensionTest(unittest.TestCase):
         expect(self.page.get_by_text('Use @work for octo-labs')).to_be_visible()
         self.popup.get_by_label('Default account').fill(' Other ')
         self.popup.get_by_role('button', name='Add rule').click()
-        self.popup.get_by_label('Organization', exact=True).last.fill('OCTO-LABS')
+        self.popup.get_by_label('Owner', exact=True).last.fill('OCTO-LABS')
         self.popup.get_by_label('Account', exact=True).last.fill('New')
         self.popup.get_by_role('button', name='Save rules').click()
         expect(self.popup.get_by_role('status')).to_contain_text('already has a rule')
@@ -191,7 +191,7 @@ class ExtensionTest(unittest.TestCase):
         html = PAGE.replace('"personal"', '"home"').replace(VOLTRON, '/:user_id(.:format)')
         self.fixture('https://github.com/another', html, SIGNED_IN)
         self.popup.reload()
-        expect(self.popup.get_by_text('Choose a signed-in account or type a username.')).to_be_visible()
+        expect(self.popup.get_by_text('Choose one of your signed-in accounts, or type another.')).to_be_visible()
         self.popup.get_by_role('button', name='Add rule').click()
         fields = [self.popup.get_by_label('Default account'), *self.popup.get_by_label('Account', exact=True).all()]
         self.assertEqual([self.suggestions(field) for field in fields], [['home', 'work', 'work-2']] * 3)
@@ -200,7 +200,7 @@ class ExtensionTest(unittest.TestCase):
         html = PAGE.replace('"personal"', '"home"').replace(VOLTRON, '/:user_id(.:format)')
         self.fixture('https://github.com/another', html, SIGNED_IN)
         self.popup.reload()
-        expect(self.popup.get_by_text('Choose a signed-in account or type a username.')).to_be_visible()
+        expect(self.popup.get_by_text('Choose one of your signed-in accounts, or type another.')).to_be_visible()
         field = self.popup.get_by_label('Default account')
         field.focus()
         expect(self.popup.get_by_role('option', selected=True)).to_have_accessible_name('home')
@@ -228,6 +228,29 @@ class ExtensionTest(unittest.TestCase):
         self.assertEqual(highlighted(self.popup), '@work')
         account.press('ArrowDown')
         self.assertEqual(highlighted(self.popup), '@work-2')
+
+    def test_popup_first_run_picks_first_signed_in_account(self):
+        html = PAGE.replace('"personal"', '"home"').replace(VOLTRON, '/:user_id(.:format)')
+        self.fixture('https://github.com/another', html, SIGNED_IN)
+        self.popup.evaluate('chrome.storage.sync.clear()')
+        self.popup.reload()
+        expect(self.popup.get_by_label('Default account')).to_have_value('home')
+        expect(self.popup.get_by_role('status')).to_have_text('Unsaved changes')
+        self.assertIsNone(self.popup.evaluate("async () => (await chrome.storage.sync.get('settings')).settings"))
+        self.popup.get_by_role('button', name='Save rules').click()
+        expect(self.popup.get_by_role('status')).to_have_text('Rules saved')
+        self.assertEqual(self.popup.evaluate("async () => (await chrome.storage.sync.get('settings')).settings"),
+                         {'defaultAccount': 'home', 'organizations': {}})
+
+    def test_popup_first_run_without_github_tab_shows_examples_as_placeholders(self):
+        self.popup.evaluate('chrome.storage.sync.clear()')
+        self.popup.reload()
+        expect(self.popup.get_by_role('status')).to_have_text('No rules saved yet')
+        for label, example in (('Default account', 'octo-personal'), ('Owner', 'octo-labs'), ('Account', 'octo-work')):
+            field = self.popup.get_by_label(label, exact=True)
+            expect(field).to_have_value('')
+            expect(field).to_have_attribute('placeholder', example)
+        expect(self.popup.get_by_role('button', name='Save rules')).to_be_disabled()
 
     def test_popup_without_github_tab_offers_no_suggestions(self):
         self.popup.reload()
@@ -264,15 +287,21 @@ class DemoTest(unittest.TestCase):
         self.page.close()
 
     def test_renders_popup_with_mock_accounts_beside_the_panel(self):
-        expect(self.popup.get_by_role('status')).to_have_text('Saved in Chrome storage')
+        expect(self.popup.get_by_role('status')).to_have_text('Unsaved changes')
         expect(self.popup.get_by_label('Default account')).to_have_value('octo-personal')
         self.popup.get_by_label('Default account').focus()
         self.assertEqual(options(self.popup), ['octo-personal', 'octo-work', 'octo-labs-bot', 'a-very-long-github-username-1234'])
         frame, panel = (self.page.locator(selector).bounding_box() for selector in ('#popup', '#tweaks'))
         self.assertLessEqual(frame['x'] + frame['width'], panel['x'])
 
-    def test_tweaks_restyle_the_popup_and_survive_a_scenario_change(self):
+    def test_saved_rules_scenario_shows_the_saved_rule(self):
+        self.page.get_by_label('Scenario').select_option(label='Rules saved')
         expect(self.popup.get_by_role('status')).to_have_text('Saved in Chrome storage')
+        expect(self.popup.get_by_label('Owner', exact=True)).to_have_value('octo-labs')
+        expect(self.popup.get_by_label('Account', exact=True)).to_have_value('octo-work')
+
+    def test_tweaks_restyle_the_popup_and_survive_a_scenario_change(self):
+        expect(self.popup.get_by_role('status')).to_have_text('Unsaved changes')
         root, field = self.popup.locator('html'), self.popup.get_by_label('Default account')
         self.assertNotEqual(root.evaluate('root => getComputedStyle(root).fontSize'), '18px')
         self.page.get_by_role('slider', name='Text size', exact=True).fill('18')
@@ -282,7 +311,7 @@ class DemoTest(unittest.TestCase):
         self.page.get_by_label('Background', exact=True).fill('#ff0000')
         expect(self.page.get_by_label('Background hex', exact=True)).to_have_value('#ff0000')
         expect(root).to_have_css('background-color', 'rgb(255, 0, 0)')
-        self.page.get_by_label('Scenario').select_option(label='Not on a GitHub tab')
+        self.page.get_by_label('Scenario').select_option(label='First run, no GitHub tab')
         expect(self.popup.get_by_text('Open this on a signed-in GitHub tab to choose from your accounts.')).to_be_visible()
         expect(root).to_have_css('background-color', 'rgb(255, 0, 0)')
         expect(field).to_have_css('font-size', '18px')
