@@ -1,3 +1,5 @@
+// GitHub has no public account-switching API, so these requests copy what its user
+// menu's Switch account item sends and can break whenever GitHub changes that menu.
 const GitHubSession = (() => {
   const meta = name => document.head.querySelector(`meta[name="${name}"]`)?.content ?? '';
   function headers() {
