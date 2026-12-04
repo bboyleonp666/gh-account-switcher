@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Popup design preview</title>
+  <link rel="icon" href="../extension/icon.svg">
+  <link rel="stylesheet" href="demo.css">
+  <script defer src="demo.js"></script>
+</head>
+<body>
+  <main><iframe id="popup" title="Extension popup"></iframe></main>
+  <aside id="tweaks" aria-label="Design tweaks">
+    <details open>
+      <summary>Design tweaks</summary>
+      <div class="body">
+        <p id="token-error" role="alert" hidden></p>
+        <label class="field">Scenario
+          <select id="scenario">
+            <option value="signed-in">First run, signed in</option>
+            <option value="no-github-tab">First run, no GitHub tab</option>
+            <option value="saved-rules">Rules saved</option>
+          </select>
+        </label>
+        <fieldset class="scheme"><legend>Scheme</legend>
+          <label><input type="radio" name="scheme" value="light">Light</label>
+          <label><input type="radio" name="scheme" value="dark">Dark</label>
+        </fieldset>
+        <h2>Colors</h2>
+        <div id="colors"></div>
+        <h2>Text</h2>
+        <div id="sizes"></div>
+        <div class="actions"><button id="reset" type="button">Reset</button><button id="copy" type="button" class="primary">Copy CSS</button></div>
+      </div>
+    </details>
+  </aside>
+  <template id="color-row"><label class="token"><span></span><input type="color"><input class="hex" spellcheck="false" maxlength="7"></label></template>
+  <template id="size-row"><label class="token size"><span></span><input type="range" step="1"><output></output></label></template>
+</body>
+</html>
