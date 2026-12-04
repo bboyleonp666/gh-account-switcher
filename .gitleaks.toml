@@ -1,0 +1,7 @@
+[extend]
+useDefault = true
+
+[[rules]]
+id = "har-capture"
+description = "Browser HAR capture, which holds session cookies"
+path = '''(?i)\.har$'''

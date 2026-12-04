@@ -44,9 +44,19 @@ The browser suite loads the unpacked extension into a clean Chromium profile. Gi
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install 'playwright==1.60.0'
+.venv/bin/python -m pip install -r requirements-dev.txt
 .venv/bin/python -m playwright install chromium
 .venv/bin/python tests/test_extension.py -v
 ```
+
+Lint the tests with Ruff and the extension with ESLint. ESLint needs Node.js.
+
+```sh
+.venv/bin/ruff check tests
+npm ci
+npx eslint extension
+```
+
+GitHub Actions runs these checks, the browser suite, and a Gitleaks secret scan on every pull request and every push to `main`. The scan also fails on any committed `.har` file, because a HAR capture holds session cookies. Dependabot opens weekly update pull requests for the GitHub Actions, npm, and pip dependencies.
 
 GitHub does not document a browser account-selection API. The adapter follows its [documented menu flow](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/switching-between-accounts). Its selectors were checked against GitHub’s publicly served [profile toggle](https://github.githubassets.com/assets/chunk-lazy-react-partial-global-nav-bar-0d388de2ff66bdc8.js), [account action](https://github.githubassets.com/assets/chunk-5870-9406e60298d823c0.js), and the [Primer action item label](https://github.com/primer/react/blob/main/packages/react/src/ActionList/Item.tsx). These are implementation details, not API guarantees. Other layouts, languages, slow menus, or markup changes can require the manual fallback. A live switch between two signed-in GitHub accounts has not been tested.
