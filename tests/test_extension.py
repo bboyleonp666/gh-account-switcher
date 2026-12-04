@@ -254,11 +254,11 @@ class ExtensionTest(unittest.TestCase):
         self.assertEqual(self.popup.evaluate("async () => (await chrome.storage.sync.get('settings')).settings"),
                          {'defaultAccount': 'home', 'organizations': {}})
 
-    def test_popup_first_run_without_github_tab_shows_examples_as_placeholders(self):
+    def test_popup_first_run_without_github_tab_shows_placeholders(self):
         self.popup.evaluate('chrome.storage.sync.clear()')
         self.popup.reload()
         expect(self.popup.get_by_role('status')).to_have_text('No rules saved yet')
-        for label, example in (('Default account', 'octo-personal'), ('Owner', 'octo-labs'), ('Account', 'octo-work')):
+        for label, example in (('Default account', 'account'), ('Owner', 'owner'), ('Account', 'account')):
             field = self.popup.get_by_label(label, exact=True)
             expect(field).to_have_value('')
             expect(field).to_have_attribute('placeholder', example)

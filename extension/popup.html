@@ -15,7 +15,7 @@
       <p id="accounts-hint"></p>
       <section><h2><label for="fallback">Default account</label></h2>
         <p id="default-help">Use this account on GitHub pages without a matching owner rule.</p>
-        <div class="handle"><input id="fallback" placeholder="octo-personal" aria-describedby="default-help accounts-hint" role="combobox" aria-autocomplete="list" aria-controls="accounts" aria-expanded="false"></div>
+        <div class="handle"><input id="fallback" placeholder="account" aria-describedby="default-help accounts-hint" role="combobox" aria-autocomplete="list" aria-controls="accounts" aria-expanded="false"></div>
         <small>Leave blank to switch only on pages with an owner rule.</small>
       </section>
       <section><h2>Owner rules</h2><p>Match the owner in <code>github.com/owner/repo</code>.</p>
@@ -27,8 +27,8 @@
   </form>
   <div id="accounts" role="listbox" popover="manual" aria-label="Signed-in accounts"></div>
   <template id="row"><div class="row">
-    <label>Owner<input class="org" placeholder="octo-labs"></label>
-    <label>Account<span class="handle"><input class="account" placeholder="octo-work" aria-describedby="accounts-hint" role="combobox" aria-autocomplete="list" aria-controls="accounts" aria-expanded="false"></span></label>
+    <label>Owner<span class="handle"><input class="org" placeholder="owner"></span></label>
+    <label>Account<span class="handle"><input class="account" placeholder="account" aria-describedby="accounts-hint" role="combobox" aria-autocomplete="list" aria-controls="accounts" aria-expanded="false"></span></label>
     <button class="remove" type="button" aria-label="Remove rule" title="Remove rule">×</button>
   </div></template>
 </body>

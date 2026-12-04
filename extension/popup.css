@@ -38,7 +38,7 @@ input::placeholder { color: var(--muted); opacity: .85; }
 .row { display: grid; align-items: end; gap: 7px; grid-template-columns: 1fr 1fr 28px; padding-bottom: 8px; }
 .row label { font-size: .86rem; font-weight: 650; color: var(--muted); }
 .row .handle, .row input { font-size: 1rem; font-weight: 400; }
-.row .handle, .row .org { margin-top: 3px; }
+.row .handle { margin-top: 3px; }
 button { cursor: pointer; font: 650 .93rem/1.35 system-ui; color: var(--accent); border-radius: 7px; }
 button:disabled { opacity: .55; cursor: default; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
