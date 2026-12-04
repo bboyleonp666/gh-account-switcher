@@ -18,13 +18,10 @@ RULES = {'defaultAccount': 'home', 'organizations': {'octo-labs': 'work'}}
 PULL = 'https://github.com/Octo-Labs/widget/pull/7'
 VOLTRON = '/_view_fragments/voltron/pull_requests/show/:user_id/:repository/:id/pull_request_layout(.:format)'
 
-# Captured from a pull request page that a signed-in account could not see.
 PAGE = '''<!doctype html><title>Page not found · GitHub</title><meta name="user-login" content="personal">
 <meta name="route-pattern" content="''' + VOLTRON + '''">
 <meta name="fetch-nonce" content="v2:page-nonce"><meta name="release" content="page-release">'''
 
-# A different active account has the display name "work". Only the exact login
-# with a live session is a switch target.
 ACCOUNTS = {'stashedAccounts': [
     {'login': 'work-2', 'name': 'work', 'avatarUrl': '', 'userSessionId': 11},
     {'login': 'WoRK', 'name': 'Person', 'avatarUrl': '', 'userSessionId': 22},
@@ -71,11 +68,12 @@ class ExtensionTest(unittest.TestCase):
             self.loads.append(route.request.url)
             route.fulfill(content_type='text/html', body=html)
         def switch(route):
-            self.switches.append(route.request)
+            self.switches.append((route.request.method, form(route.request), route.request.all_headers()))
             route.fulfill(status=status, json=result)
         self.page.route('https://github.com/**', page)
         self.page.route('https://github.com/_side-panels/user.json', lambda route: route.fulfill(json=accounts))
         self.page.route('https://github.com/switch_account', switch)
+        self.browser.add_cookies([{'name': 'user_session', 'value': 'live', 'url': 'https://github.com'}])
         self.page.goto(url)
 
     def until(self, check, failure):
@@ -90,11 +88,12 @@ class ExtensionTest(unittest.TestCase):
         self.until(lambda: self.switches, 'no POST /switch_account')
         self.until(lambda: len(self.loads) == 2, 'no reload after the switch')
         self.page.wait_for_timeout(500)
-        self.assertEqual([(r.method, form(r)) for r in self.switches],
+        self.assertEqual([switch[:2] for switch in self.switches],
                          [('POST', {'user_session_id': '22', 'from': 'nav_panel'})])
-        headers = self.switches[0].headers
-        self.assertEqual((headers['x-fetch-nonce'], headers['github-verified-fetch'], headers['accept']),
-                         ('v2:page-nonce', 'true', 'application/json'))
+        headers = self.switches[0][2]
+        self.assertEqual({name: headers[name] for name in ('cookie', 'origin', 'x-fetch-nonce', 'github-verified-fetch')},
+                         {'cookie': 'user_session=live', 'origin': 'https://github.com',
+                          'x-fetch-nonce': 'v2:page-nonce', 'github-verified-fetch': 'true'})
         self.assertEqual(len(self.loads), 2)
 
     def test_expired_or_similar_login_offers_sign_in(self):

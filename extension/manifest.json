@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "GitHub Account Switcher",
   "version": "1.0.0",
-  "description": "See which GitHub account to use for each organization and switch through GitHub’s own menu.",
+  "description": "See which GitHub account to use for each organization and switch to it with GitHub’s own account switch request.",
   "icons": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" },
   "permissions": ["storage"],
   "action": {
@@ -11,7 +11,7 @@
   },
   "content_scripts": [{
     "matches": ["https://github.com/*"],
-    "js": ["rules.js", "github-ui.js", "content.js"],
+    "js": ["rules.js", "github-session.js", "content.js"],
     "run_at": "document_idle"
   }]
 }
