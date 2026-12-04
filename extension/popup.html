@@ -15,7 +15,7 @@
       <p id="accounts-hint"></p>
       <section><h2><label for="fallback">Default account</label></h2>
         <p id="default-help">Use this account on GitHub pages without a matching organization rule.</p>
-        <div class="handle"><span aria-hidden="true">@</span><input id="fallback" placeholder="personal-login" aria-describedby="default-help accounts-hint" list="accounts"></div>
+        <div class="handle"><input id="fallback" placeholder="personal-login" aria-describedby="default-help accounts-hint" role="combobox" aria-autocomplete="list" aria-controls="accounts" aria-expanded="false"></div>
         <small>Leave blank to switch only on pages matching your rules.</small>
       </section>
       <section><h2>Organization rules</h2><p>Match the owner in <code>github.com/owner/repo</code>.</p>
@@ -25,10 +25,10 @@
     </fieldset>
     <footer><div id="status" role="status" aria-live="polite">Loading rules…</div><button id="save" class="primary" disabled>Save rules</button></footer>
   </form>
-  <datalist id="accounts"></datalist>
+  <div id="accounts" role="listbox" popover="manual" aria-label="Signed-in accounts"></div>
   <template id="row"><div class="row">
     <label>Organization<input class="org" placeholder="octo-labs"></label>
-    <label>Account<input class="account" placeholder="work-login" aria-describedby="accounts-hint" list="accounts"></label>
+    <label>Account<span class="handle"><input class="account" placeholder="work-login" aria-describedby="accounts-hint" role="combobox" aria-autocomplete="list" aria-controls="accounts" aria-expanded="false"></span></label>
     <button class="remove" type="button" aria-label="Remove rule" title="Remove rule">×</button>
   </div></template>
 </body>

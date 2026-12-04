@@ -1,7 +1,8 @@
 (() => {
   const $ = selector => document.querySelector(selector);
-  const fields = $('#fields'), rows = $('#rows'), save = $('#save');
-  let dirty = false, revision = 0;
+  const fields = $('#fields'), rows = $('#rows'), save = $('#save'), menu = $('#accounts');
+  let dirty = false, revision = 0, logins = [];
+  let menuState = { field: null, query: '', active: -1 };
 
   function status(message, error = false) {
     $('#status').textContent = message;
@@ -20,7 +21,48 @@
     rows.append(row);
     return row;
   }
+  const matches = query => logins.filter(login => login.toLowerCase().includes(query.toLowerCase()));
+  function setMenu(next) {
+    menuState = next;
+    const { field, active } = menuState;
+    const options = field ? matches(menuState.query) : [];
+    const open = options.length > 0;
+    for (const input of fields.querySelectorAll('[role="combobox"]')) {
+      input.setAttribute('aria-expanded', open && input === field);
+      if (open && input === field && active >= 0) input.setAttribute('aria-activedescendant', `account-${active}`);
+      else input.removeAttribute('aria-activedescendant');
+    }
+    const value = field?.value.trim().toLowerCase();
+    menu.replaceChildren(...options.map((login, index) => {
+      const option = document.createElement('div');
+      option.id = `account-${index}`;
+      option.role = 'option';
+      option.dataset.login = login;
+      option.classList.toggle('active', index === active);
+      option.setAttribute('aria-selected', login.toLowerCase() === value);
+      const at = document.createElement('span');
+      at.ariaHidden = 'true';
+      at.textContent = '@';
+      option.append(at, login);
+      return option;
+    }));
+    menu.togglePopover(open);
+    menu.querySelector('.active')?.scrollIntoView({ block: 'nearest' });
+  }
+  const closeMenu = () => setMenu({ field: null, query: '', active: -1 });
+  function move(field, step) {
+    const state = menuState.field === field ? menuState : { field, query: '', active: -1 };
+    const count = matches(state.query).length;
+    if (count) setMenu({ ...state, active: state.active < 0 && step < 0 ? count - 1 : (state.active + step + count) % count });
+  }
+  function pick(login) {
+    const { field } = menuState;
+    field.value = login;
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    closeMenu();
+  }
   function show(value, message) {
+    closeMenu();
     try {
       const settings = AccountRules.read(value);
       $('#fallback').value = settings.defaultAccount;
@@ -34,12 +76,37 @@
   }
   $('#add').onclick = () => { add().querySelector('input').focus(); edited(); };
   fields.oninput = edited;
+  const combobox = target => target.matches('[role="combobox"]') ? target : null;
+  fields.addEventListener('focusin', ({ target }) => combobox(target) && setMenu({ field: target, query: '', active: -1 }));
+  fields.addEventListener('focusout', ({ target }) => combobox(target) && closeMenu());
+  fields.addEventListener('input', ({ target }) => combobox(target) && setMenu({ field: target, query: target.value.trim(), active: -1 }));
+  fields.addEventListener('keydown', event => {
+    const field = combobox(event.target);
+    if (!field) return;
+    const open = menu.matches(':popover-open');
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      move(field, event.key === 'ArrowDown' ? 1 : -1);
+    } else if (event.key === 'Enter' && open && menuState.active >= 0) {
+      event.preventDefault();
+      pick(matches(menuState.query)[menuState.active]);
+    } else if (event.key === 'Escape' && open) {
+      event.preventDefault();
+      closeMenu();
+    }
+  });
+  menu.addEventListener('pointerdown', event => event.preventDefault());
+  menu.addEventListener('click', ({ target }) => {
+    const option = target.closest('[role="option"]');
+    if (option) pick(option.dataset.login);
+  });
   $('#editor').onsubmit = async event => {
     event.preventDefault();
     if (fields.disabled || !dirty) return;
     try {
       const settings = AccountRules.fromRows($('#fallback').value, [...rows.children].map(row =>
         [row.querySelector('.org').value, row.querySelector('.account').value]));
+      closeMenu();
       fields.disabled = save.disabled = true;
       await chrome.storage.sync.set({ settings });
       show(settings, 'Rules saved');
@@ -54,8 +121,9 @@
   chrome.tabs.query({ active: true, currentWindow: true })
     .then(([tab]) => chrome.tabs.sendMessage(tab.id, 'accounts'))
     .catch(() => [])
-    .then(logins => {
-      $('#accounts').replaceChildren(...logins.map(login => new Option(login)));
+    .then(accounts => {
+      logins = accounts;
+      setMenu(menuState);
       $('#accounts-hint').textContent = logins.length ? 'Choose a signed-in account or type a username.'
         : 'Open this on a signed-in GitHub tab to choose from your accounts.';
     });

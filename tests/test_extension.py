@@ -38,6 +38,11 @@ SIGNED_IN = {'stashedAccounts': [
 ACCEPTED = {'success': True, 'return_to': None}
 
 
+def options(page):
+    return [re.fullmatch(r'- option "(.*?)"( \[selected\])?', option.aria_snapshot())[1]
+            for option in page.get_by_role('option').all()]
+
+
 def form(request):
     return dict(re.findall(r'name="([^"]+)"\r\n\r\n([^\r]*)', request.post_data))
 
@@ -91,7 +96,8 @@ class ExtensionTest(unittest.TestCase):
         self.fail(failure)
 
     def suggestions(self, field):
-        return field.evaluate('input => [...input.list?.options ?? []].map(option => option.value)')
+        field.focus()
+        return options(self.popup)
 
     def test_switches_to_exact_active_session_then_reloads_once(self):
         self.fixture()
@@ -180,6 +186,34 @@ class ExtensionTest(unittest.TestCase):
         self.popup.get_by_role('button', name='Add rule').click()
         fields = [self.popup.get_by_label('Default account'), *self.popup.get_by_label('Account', exact=True).all()]
         self.assertEqual([self.suggestions(field) for field in fields], [['home', 'work', 'work-2']] * 3)
+
+    def test_popup_account_menu_filters_and_picks_by_keyboard_and_pointer(self):
+        html = PAGE.replace('"personal"', '"home"').replace(VOLTRON, '/:user_id(.:format)')
+        self.fixture('https://github.com/another', html, SIGNED_IN)
+        self.popup.reload()
+        expect(self.popup.get_by_text('Choose a signed-in account or type a username.')).to_be_visible()
+        field = self.popup.get_by_label('Default account')
+        field.focus()
+        expect(self.popup.get_by_role('option', selected=True)).to_have_accessible_name('home')
+        field.fill('WO')
+        self.assertEqual(options(self.popup), ['work', 'work-2'])
+        field.press('ArrowDown')
+        field.press('ArrowDown')
+        field.press('Enter')
+        expect(field).to_have_value('work-2')
+        expect(self.popup.get_by_role('status')).to_have_text('Unsaved changes')
+        expect(self.popup.get_by_role('option')).to_have_count(0)
+        self.assertEqual(self.popup.evaluate("async () => (await chrome.storage.sync.get('settings')).settings"), RULES)
+        field.press('ArrowDown')
+        expect(self.popup.get_by_role('option')).to_have_count(3)
+        field.press('Escape')
+        expect(self.popup.get_by_role('option')).to_have_count(0)
+        account = self.popup.get_by_label('Account', exact=True)
+        account.focus()
+        self.popup.get_by_role('option', name='home', exact=True).click()
+        expect(account).to_have_value('home')
+        expect(account).to_be_focused()
+        expect(self.popup.get_by_role('option')).to_have_count(0)
 
     def test_popup_without_github_tab_offers_no_suggestions(self):
         self.popup.reload()
