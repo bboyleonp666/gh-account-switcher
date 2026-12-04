@@ -51,6 +51,11 @@ def form(request):
     return dict(re.findall(r'name="([^"]+)"\r\n\r\n([^\r]*)', request.post_data))
 
 
+
+def highlighted(page):
+    return page.evaluate("""() => document.getElementById(
+        document.activeElement.getAttribute('aria-activedescendant'))?.textContent ?? null""")
+
 class ExtensionTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -218,6 +223,11 @@ class ExtensionTest(unittest.TestCase):
         expect(account).to_have_value('home')
         expect(account).to_be_focused()
         expect(self.popup.get_by_role('option')).to_have_count(0)
+        account.press('ArrowDown')
+        self.popup.get_by_role('option', name='work', exact=True).hover()
+        self.assertEqual(highlighted(self.popup), '@work')
+        account.press('ArrowDown')
+        self.assertEqual(highlighted(self.popup), '@work-2')
 
     def test_popup_without_github_tab_offers_no_suggestions(self):
         self.popup.reload()

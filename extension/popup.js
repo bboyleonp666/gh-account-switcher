@@ -47,13 +47,14 @@
       return option;
     }));
     menu.togglePopover(open);
-    menu.querySelector('.active')?.scrollIntoView({ block: 'nearest' });
   }
   const closeMenu = () => setMenu({ field: null, query: '', active: -1 });
   function move(field, step) {
     const state = menuState.field === field ? menuState : { field, query: '', active: -1 };
     const count = matches(state.query).length;
-    if (count) setMenu({ ...state, active: state.active < 0 && step < 0 ? count - 1 : (state.active + step + count) % count });
+    if (!count) return;
+    setMenu({ ...state, active: state.active < 0 && step < 0 ? count - 1 : (state.active + step + count) % count });
+    menu.querySelector('.active').scrollIntoView({ block: 'nearest' });
   }
   function pick(login) {
     const { field } = menuState;
@@ -96,6 +97,10 @@
     }
   });
   menu.addEventListener('pointerdown', event => event.preventDefault());
+  menu.addEventListener('pointermove', ({ target }) => {
+    const index = [...menu.children].indexOf(target.closest('[role="option"]'));
+    if (index >= 0 && index !== menuState.active) setMenu({ ...menuState, active: index });
+  });
   menu.addEventListener('click', ({ target }) => {
     const option = target.closest('[role="option"]');
     if (option) pick(option.dataset.login);

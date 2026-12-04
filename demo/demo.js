@@ -8,7 +8,9 @@ const COLORS = [
   { name: '--soft', label: 'Soft fill' },
   { name: '--error', label: 'Error' },
   { name: '--menu-bg', label: 'Menu background' },
+  { name: '--menu-line', label: 'Menu border' },
   { name: '--menu-active', label: 'Menu highlight' },
+  { name: '--menu-active-ink', label: 'Menu highlight text' },
 ];
 const SIZES = [
   { name: '--font-size', label: 'Text size', min: 12, max: 18 },
