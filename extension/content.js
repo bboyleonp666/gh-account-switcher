@@ -41,48 +41,42 @@
     host = document.createElement('aside');
     host.setAttribute('aria-label', 'GitHub account suggestion');
     const card = host;
-    let manual = false;
     const shadow = host.attachShadow({ mode: 'open' });
     const style = document.createElement('style');
     style.textContent = `
       :host { all:initial; position:fixed; bottom:16px; left:16px; z-index:1000; width:min(345px,calc(100vw - 32px)); color-scheme:light dark; }
       section { box-sizing:border-box; padding:16px 18px; border:1px solid light-dark(#b7c9c4,#4d645e); border-left:4px solid #279277; border-radius:12px; box-shadow:0 5px 24px #101d2026; background:light-dark(#fff,#1c2424); color:light-dark(#172624,#eef6f3); font:14px/1.45 system-ui,sans-serif; overflow-wrap:anywhere; }
       strong { display:block; font-size:15px; padding-right:23px; } p { margin:5px 0 10px; }
-      button { cursor:pointer; font:600 13px/1.5 system-ui; color:inherit; } .action { border:1px solid light-dark(#9cabaa,#809590); border-radius:6px; background:transparent; padding:4px 10px; }
+      button, .action { cursor:pointer; font:600 13px/1.5 system-ui; color:inherit; } .action { display:inline-block; text-decoration:none; border:1px solid light-dark(#9cabaa,#809590); border-radius:6px; padding:4px 10px; }
       .close { position:absolute; right:10px; top:8px; padding:2px 7px; border:0; background:none; font-size:18px; }
-      button:focus-visible { outline:2px solid #329f89; outline-offset:2px; }
+      button:focus-visible, .action:focus-visible { outline:2px solid #329f89; outline-offset:2px; }
     `;
     const section = document.createElement('section');
     const title = document.createElement('strong');
     const close = document.createElement('button');
     const text = document.createElement('p');
-    const action = document.createElement('button');
-    section.append(title, close, text, action);
+    section.append(title, close, text);
     shadow.append(style, section);
     title.textContent = `Use @${target} for ${owner}`;
     close.className = 'close';
     close.setAttribute('aria-label', 'Dismiss suggestion');
     close.textContent = '×';
-    text.textContent = `This page shows @${current}. In your profile menu, choose Switch account, then @${target}.`;
+    text.textContent = `This page shows @${current}. Switching to @${target}…`;
     close.onclick = () => { dismissedKey = key; clear(); };
-    action.className = 'action';
-    action.textContent = 'Open profile menu';
-    action.onclick = event => {
-      if (!event.isTrusted) return;
-      if (mismatch()?.target !== target) { render(); return; }
-      if (action.dataset.refresh) { location.reload(); return; }
-      manual = true;
-      GitHubUI.profile(current)?.click();
-      text.textContent = `Choose your profile picture, then Switch account and @${target}. If you switched in another tab, refresh this page.`;
-      action.textContent = 'Refresh this page';
-      action.dataset.refresh = 'true';
-    };
     document.body.append(host);
     const path = location.pathname;
-    void GitHubUI.switchTo(current, target, () => {
+    void GitHubSession.switchTo(target, () => {
       const next = mismatch();
-      return !manual && host === card && card.isConnected && !document.hidden && location.pathname === path &&
+      return host === card && card.isConnected && !document.hidden && location.pathname === path &&
         next?.current === current && next.target === target;
+    }).then(switched => {
+      if (switched || !card.isConnected) return;
+      text.textContent = `This page shows @${current}, and the extension could not switch to @${target}. If you switched in another tab, refresh this page.`;
+      const action = document.createElement('a');
+      action.className = 'action';
+      action.href = GitHubSession.signInUrl(target);
+      action.textContent = `Sign in as @${target}`;
+      section.append(action);
     });
   }
 

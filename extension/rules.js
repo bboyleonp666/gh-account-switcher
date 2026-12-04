@@ -34,7 +34,7 @@ const AccountRules = (() => {
     const owner = url.pathname.split('/')[1].toLowerCase();
     const current = normalize(signedInAs);
     if (!login.test(current)) return null;
-    const ownerRoute = /^\/:user_id(?:\/|\(|$)/.test(routePattern) && login.test(owner);
+    const ownerRoute = /^(?:\/_view_fragments\/.*?)?\/:user_id(?:\/|\(|$)/.test(routePattern) && login.test(owner);
     const target = ownerRoute && Object.hasOwn(settings.organizations, owner)
       ? settings.organizations[owner] : settings.defaultAccount;
     return target && target !== current ? { owner: ownerRoute ? owner : 'GitHub', current, target } : null;
