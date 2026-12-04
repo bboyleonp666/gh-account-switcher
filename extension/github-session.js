@@ -1,12 +1,22 @@
 const GitHubSession = (() => {
+  const meta = name => document.head.querySelector(`meta[name="${name}"]`)?.content ?? '';
   function headers() {
-    const meta = name => document.head.querySelector(`meta[name="${name}"]`)?.content ?? '';
     return {
       Accept: 'application/json',
       'X-Requested-With': 'XMLHttpRequest',
       'X-Fetch-Nonce': meta('fetch-nonce'),
       'X-GitHub-Client-Version': meta('release'),
     };
+  }
+
+  async function stashedAccounts() {
+    return (await (await fetch('/_side-panels/user.json', { headers: headers() })).json()).stashedAccounts;
+  }
+
+  async function logins() {
+    const stashed = await stashedAccounts().then(accounts => accounts.map(account => account.login)).catch(() => []);
+    return [...new Set([meta('user-login'), ...stashed]
+      .filter(login => typeof login === 'string' && login).map(login => login.toLowerCase()))];
   }
 
   function signInUrl(target) {
@@ -21,9 +31,8 @@ const GitHubSession = (() => {
     try {
       const previous = JSON.parse(sessionStorage.getItem(lock));
       if (previous?.target === target && previous.time > Date.now() - 30_000) return false;
-      const { stashedAccounts } = await (await fetch('/_side-panels/user.json', { headers: headers() })).json();
       // GitHub omits userSessionId for an expired session.
-      const account = stashedAccounts.find(account =>
+      const account = (await stashedAccounts()).find(account =>
         typeof account.userSessionId === 'number' && account.login.toLowerCase() === target);
       if (!account || !stillWanted()) return false;
       sessionStorage.setItem(lock, JSON.stringify({ target, time: Date.now() }));
@@ -40,5 +49,5 @@ const GitHubSession = (() => {
       return false;
     }
   }
-  return { signInUrl, switchTo };
+  return { logins, signInUrl, switchTo };
 })();
