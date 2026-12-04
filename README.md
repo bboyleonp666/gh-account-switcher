@@ -46,9 +46,19 @@ The browser suite loads the unpacked extension into a clean Chromium profile. Gi
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install 'playwright==1.60.0'
+.venv/bin/python -m pip install -r requirements-dev.txt
 .venv/bin/python -m playwright install chromium
 .venv/bin/python tests/test_extension.py -v
 ```
+
+Lint the tests with Ruff and the extension with ESLint. ESLint needs Node.js.
+
+```sh
+.venv/bin/ruff check tests
+npm ci
+npx eslint extension
+```
+
+GitHub Actions runs these checks, the browser suite, and a Gitleaks secret scan on every pull request and every push to `main`. The scan also fails on any committed `.har` file, because a HAR capture holds session cookies. Dependabot opens weekly update pull requests for the GitHub Actions, npm, and pip dependencies.
 
 GitHub does not document an account-switching API. The two requests copy a switch recorded in a browser HAR capture and GitHub’s publicly served [account switcher code](https://github.githubassets.com/assets/chunk-5870-9406e60298d823c0.js). The capture is not part of this repository. These endpoints are implementation details, not API guarantees. If GitHub changes them, the extension shows the sign-in link instead of switching. The extension has not yet switched between two live GitHub accounts.
