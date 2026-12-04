@@ -2,13 +2,17 @@
 import hashlib
 import re
 import tempfile
+import threading
 import unittest
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import quote
 
 from playwright.sync_api import expect, sync_playwright
 
-EXTENSION = Path(__file__).resolve().parents[1] / 'extension'
+ROOT = Path(__file__).resolve().parents[1]
+EXTENSION = ROOT / 'extension'
 EXT_ID = hashlib.sha256(str(EXTENSION).encode()).hexdigest()[:32].translate(
     str.maketrans('0123456789abcdef', 'abcdefghijklmnop'))
 POPUP = f'chrome-extension://{EXT_ID}/popup.html'
@@ -219,6 +223,61 @@ class ExtensionTest(unittest.TestCase):
         self.popup.reload()
         expect(self.popup.get_by_text('Open this on a signed-in GitHub tab to choose from your accounts.')).to_be_visible()
         self.assertEqual(self.suggestions(self.popup.get_by_label('Default account')), [])
+
+
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+class DemoTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=ROOT))
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls.pw = sync_playwright().start()
+        cls.browser = cls.pw.chromium.launch(channel='chromium')
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.pw.stop()
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def setUp(self):
+        self.page = self.browser.new_page(viewport={'width': 1280, 'height': 800}, color_scheme='light')
+        self.page.goto(f'http://127.0.0.1:{self.server.server_port}/demo/')
+        self.popup = self.page.frame_locator('#popup')
+
+    def tearDown(self):
+        self.page.close()
+
+    def test_renders_popup_with_mock_accounts_beside_the_panel(self):
+        expect(self.popup.get_by_role('status')).to_have_text('Saved in Chrome storage')
+        expect(self.popup.get_by_label('Default account')).to_have_value('octo-personal')
+        self.popup.get_by_label('Default account').focus()
+        self.assertEqual(options(self.popup), ['octo-personal', 'octo-work', 'octo-labs-bot', 'a-very-long-github-username-1234'])
+        frame, panel = (self.page.locator(selector).bounding_box() for selector in ('#popup', '#tweaks'))
+        self.assertLessEqual(frame['x'] + frame['width'], panel['x'])
+
+    def test_tweaks_restyle_the_popup_and_survive_a_scenario_change(self):
+        expect(self.popup.get_by_role('status')).to_have_text('Saved in Chrome storage')
+        root, field = self.popup.locator('html'), self.popup.get_by_label('Default account')
+        self.assertNotEqual(root.evaluate('root => getComputedStyle(root).fontSize'), '18px')
+        self.page.get_by_role('slider', name='Text size', exact=True).fill('18')
+        expect(self.page.get_by_text('18px', exact=True)).to_be_visible()
+        expect(root).to_have_css('font-size', '18px')
+        expect(field).to_have_css('font-size', '18px')
+        self.page.get_by_label('Background', exact=True).fill('#ff0000')
+        expect(self.page.get_by_label('Background hex', exact=True)).to_have_value('#ff0000')
+        expect(root).to_have_css('background-color', 'rgb(255, 0, 0)')
+        self.page.get_by_label('Scenario').select_option(label='Not on a GitHub tab')
+        expect(self.popup.get_by_text('Open this on a signed-in GitHub tab to choose from your accounts.')).to_be_visible()
+        expect(root).to_have_css('background-color', 'rgb(255, 0, 0)')
+        expect(field).to_have_css('font-size', '18px')
+        self.page.get_by_role('button', name='Reset').click()
+        expect(root).not_to_have_css('background-color', 'rgb(255, 0, 0)')
 
 
 if __name__ == '__main__':
