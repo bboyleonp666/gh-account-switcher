@@ -5,7 +5,8 @@
   "version_name": "0.1.0-pre",
   "description": "See which GitHub account to use for each organization and switch to it with GitHub’s own account switch request.",
   "icons": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" },
-  "permissions": ["storage"],
+  "permissions": ["storage", "scripting"],
+  "host_permissions": ["https://github.com/*"],
   "action": {
     "default_title": "GitHub account rules",
     "default_popup": "popup.html"

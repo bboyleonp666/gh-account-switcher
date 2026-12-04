@@ -225,6 +225,22 @@ class ExtensionTest(unittest.TestCase):
         account.press('ArrowDown')
         self.assertEqual(highlighted(self.popup), '@work-2')
 
+    def test_popup_reads_accounts_from_a_tab_opened_before_the_extension_reloaded(self):
+        html = PAGE.replace('"personal"', '"home"').replace(VOLTRON, '/:user_id(.:format)')
+        self.fixture('https://github.com/another', html, SIGNED_IN)
+        self.popup.evaluate('chrome.storage.sync.clear()')
+        extensions = self.browser.new_page()
+        extensions.goto('chrome://extensions')
+        extensions.evaluate('async id => { await chrome.management.setEnabled(id, false); await chrome.management.setEnabled(id, true); }', EXT_ID)
+        extensions.close()
+        self.popup = self.browser.new_page()
+        self.popup.goto(POPUP)
+        self.page.bring_to_front()
+        self.popup.reload()
+        expect(self.popup.get_by_text('Choose one of your signed-in accounts, or type another.')).to_be_visible()
+        expect(self.popup.get_by_label('Default account')).to_have_value('home')
+        self.assertEqual(self.suggestions(self.popup.get_by_label('Default account')), ['home', 'work', 'work-2'])
+
     def test_popup_first_run_picks_first_signed_in_account(self):
         html = PAGE.replace('"personal"', '"home"').replace(VOLTRON, '/:user_id(.:format)')
         self.fixture('https://github.com/another', html, SIGNED_IN)
@@ -238,11 +254,11 @@ class ExtensionTest(unittest.TestCase):
         self.assertEqual(self.popup.evaluate("async () => (await chrome.storage.sync.get('settings')).settings"),
                          {'defaultAccount': 'home', 'organizations': {}})
 
-    def test_popup_first_run_without_github_tab_shows_examples_as_placeholders(self):
+    def test_popup_first_run_without_github_tab_shows_placeholders(self):
         self.popup.evaluate('chrome.storage.sync.clear()')
         self.popup.reload()
         expect(self.popup.get_by_role('status')).to_have_text('No rules saved yet')
-        for label, example in (('Default account', 'octo-personal'), ('Owner', 'octo-labs'), ('Account', 'octo-work')):
+        for label, example in (('Default account', 'account'), ('Owner', 'owner'), ('Account', 'account')):
             field = self.popup.get_by_label(label, exact=True)
             expect(field).to_have_value('')
             expect(field).to_have_attribute('placeholder', example)

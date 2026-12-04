@@ -18,6 +18,6 @@ export default [
   },
   {
     files: ['extension/popup.js'],
-    languageOptions: { globals: { AccountRules: 'readonly' } },
+    languageOptions: { globals: { AccountRules: 'readonly', GitHubSession: 'readonly' } },
   },
 ];

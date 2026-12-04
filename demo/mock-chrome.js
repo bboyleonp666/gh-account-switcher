@@ -26,9 +26,11 @@
     },
     tabs: {
       query: async () => [{ id: 1 }],
-      sendMessage: async () => {
-        if (!logins) throw new Error('Could not establish connection. Receiving end does not exist.');
-        return [...logins];
+    },
+    scripting: {
+      executeScript: async ({ func }) => {
+        if (!logins) throw new Error('Cannot access contents of the page.');
+        return [{ result: func && [...logins] }];
       },
     },
   };
