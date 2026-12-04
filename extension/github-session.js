@@ -13,6 +13,11 @@ const GitHubSession = (() => {
     return (await (await fetch('/_side-panels/user.json', { headers: headers() })).json()).stashedAccounts;
   }
 
+  async function liveLogin() {
+    const { user_menu } = await (await fetch('/_global-navigation/payloads.json', { headers: headers() })).json();
+    return user_menu.owner.login.toLowerCase();
+  }
+
   async function logins() {
     const stashed = await stashedAccounts().then(accounts => accounts.map(account => account.login)).catch(() => []);
     return [...new Set([meta('user-login'), ...stashed]
@@ -30,11 +35,13 @@ const GitHubSession = (() => {
     const lock = 'gh-account-switcher:last-attempt';
     try {
       const previous = JSON.parse(sessionStorage.getItem(lock));
-      if (previous?.target === target && previous.time > Date.now() - 30_000) return false;
+      if (previous?.target === target && previous.time > Date.now() - 30_000) return 'failed';
+      const [live, stashed] = await Promise.all([liveLogin().catch(() => null), stashedAccounts()]);
+      if (live === target) return 'active';
       // GitHub omits userSessionId for an expired session.
-      const account = (await stashedAccounts()).find(account =>
+      const account = stashed.find(account =>
         typeof account.userSessionId === 'number' && account.login.toLowerCase() === target);
-      if (!account || !stillWanted()) return false;
+      if (!account || !stillWanted()) return 'failed';
       sessionStorage.setItem(lock, JSON.stringify({ target, time: Date.now() }));
       const body = new FormData();
       body.append('user_session_id', String(account.userSessionId));
@@ -42,11 +49,11 @@ const GitHubSession = (() => {
       const response = await fetch('/switch_account', {
         method: 'POST', body, headers: { ...headers(), 'GitHub-Verified-Fetch': 'true' }
       });
-      if (!(await response.json()).success) return false;
+      if (!(await response.json()).success) return 'failed';
       location.reload();
-      return true;
+      return 'switched';
     } catch {
-      return false;
+      return 'failed';
     }
   }
   return { logins, signInUrl, switchTo };

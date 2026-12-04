@@ -77,8 +77,8 @@ class ExtensionTest(unittest.TestCase):
             route.fulfill(status=status, json=result)
         self.page.route('https://github.com/**', page)
         self.page.route('https://github.com/_side-panels/user.json', lambda route: route.fulfill(json=accounts))
-        self.page.route('https://github.com/_global-navigation/payloads.json',
-                        lambda route: route.fulfill(json={'user_menu': {'owner': {'login': live}}}))
+        self.page.route('https://github.com/_global-navigation/payloads.json', lambda route: route.fulfill(
+            status=200 if live else 404, json={'user_menu': {'owner': {'login': live}}} if live else {'error': 'Not Found'}))
         self.page.route('https://github.com/switch_account', switch)
         self.browser.add_cookies([{'name': 'user_session', 'value': 'live', 'url': 'https://github.com'}])
         self.page.goto(url)
@@ -111,6 +111,11 @@ class ExtensionTest(unittest.TestCase):
         self.page.wait_for_timeout(1000)
         self.assertEqual((len(self.switches), len(self.loads)), (0, 1))
         expect(self.page.get_by_text('GitHub already uses @work. Refresh this page')).to_be_visible()
+
+    def test_switches_on_page_account_when_github_hides_live_account(self):
+        self.fixture(live=None)
+        self.until(lambda: len(self.loads) == 2, 'no reload after the switch')
+        self.assertEqual(len(self.switches), 1)
 
     def test_expired_or_similar_login_offers_sign_in(self):
         self.fixture(accounts=EXPIRED)

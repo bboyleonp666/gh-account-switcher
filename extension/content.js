@@ -69,8 +69,12 @@
       const next = mismatch();
       return host === card && card.isConnected && !document.hidden && location.pathname === path &&
         next?.current === current && next.target === target;
-    }).then(switched => {
-      if (switched || !card.isConnected) return;
+    }).then(result => {
+      if (result === 'switched' || !card.isConnected) return;
+      if (result === 'active') {
+        text.textContent = `This page shows @${current}, but GitHub already uses @${target}. Refresh this page to see it as @${target}.`;
+        return;
+      }
       text.textContent = `This page shows @${current}, and the extension could not switch to @${target}. If you switched in another tab, refresh this page.`;
       const action = document.createElement('a');
       action.className = 'action';
