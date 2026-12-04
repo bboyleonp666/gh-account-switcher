@@ -1,12 +1,11 @@
 """Run against an unpacked extension and intercepted GitHub pages, never a real account."""
 import hashlib
 import json
-from pathlib import Path
 import tempfile
 import unittest
+from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
-
 
 EXTENSION = Path(__file__).resolve().parents[1] / 'extension'
 EXT_ID = hashlib.sha256(str(EXTENSION).encode()).hexdigest()[:32].translate(
