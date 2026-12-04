@@ -6,7 +6,7 @@ const GitHubUI = (() => {
   function unique(items) { return items.length === 1 ? items[0] : null; }
 
   function profile(current, state = 'Open') {
-    const buttons = visible(document, `header button[data-login][aria-label="${state} user navigation menu"]`);
+    const buttons = visible(document, `button[data-login][aria-label="${state} user navigation menu"]`);
     return unique(buttons.filter(button => button.dataset.login.toLowerCase() === current));
   }
 
