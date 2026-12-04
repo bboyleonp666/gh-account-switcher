@@ -13,7 +13,7 @@ export default [
   },
   {
     files: ['extension/content.js'],
-    languageOptions: { globals: { AccountRules: 'readonly', GitHubUI: 'readonly' } },
+    languageOptions: { globals: { AccountRules: 'readonly', GitHubSession: 'readonly' } },
   },
   {
     files: ['extension/popup.js'],

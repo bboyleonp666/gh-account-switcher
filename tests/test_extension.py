@@ -1,6 +1,5 @@
 """Run against an unpacked extension and intercepted GitHub pages, never a real account."""
 import hashlib
-import json
 import re
 import tempfile
 import unittest
@@ -30,6 +29,7 @@ EXPIRED = {'stashedAccounts': [
     {'login': 'work', 'name': 'Person', 'avatarUrl': '', 'userSessionId': None},
 ]}
 NONE = {'stashedAccounts': []}
+ACCEPTED = {'success': True, 'return_to': None}
 
 
 def form(request):
@@ -61,7 +61,7 @@ class ExtensionTest(unittest.TestCase):
         self.page.close()
         self.popup.close()
 
-    def fixture(self, url=PULL, html=PAGE, accounts=ACCOUNTS, status=200, result={'success': True, 'return_to': None}):
+    def fixture(self, url=PULL, html=PAGE, accounts=ACCOUNTS, status=200, result=ACCEPTED):
         self.loads, self.switches = [], []
         def page(route):
             self.loads.append(route.request.url)
