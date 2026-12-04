@@ -23,7 +23,7 @@ jobs:
           check-latest: true
           cache: npm
       - run: npm ci
-      - run: npx eslint extension demo
+      - run: npx eslint extension
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: 3.x

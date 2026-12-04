@@ -11,10 +11,7 @@ export default [
     },
     rules: { 'no-unused-vars': ['error', { vars: 'local' }] },
   },
-  {
-    files: ['demo/**/*.js'],
-    languageOptions: { sourceType: 'script', globals: globals.browser },
-  },
+  { ignores: ['demo/'] },
   {
     files: ['extension/content.js'],
     languageOptions: { globals: { AccountRules: 'readonly', GitHubSession: 'readonly' } },
