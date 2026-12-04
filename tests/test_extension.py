@@ -29,6 +29,12 @@ EXPIRED = {'stashedAccounts': [
     {'login': 'work', 'name': 'Person', 'avatarUrl': '', 'userSessionId': None},
 ]}
 NONE = {'stashedAccounts': []}
+SIGNED_IN = {'stashedAccounts': [
+    {'login': 'WoRK', 'name': 'Person', 'avatarUrl': '', 'userSessionId': None},
+    {'login': None, 'name': 'Broken', 'avatarUrl': '', 'userSessionId': 3},
+    {'login': 'Home', 'name': 'Home', 'avatarUrl': '', 'userSessionId': 1},
+    {'login': 'work-2', 'name': 'work', 'avatarUrl': '', 'userSessionId': 11},
+]}
 ACCEPTED = {'success': True, 'return_to': None}
 
 
@@ -81,6 +87,9 @@ class ExtensionTest(unittest.TestCase):
                 return
             self.page.wait_for_timeout(50)
         self.fail(failure)
+
+    def suggestions(self, field):
+        return field.evaluate('input => [...input.list?.options ?? []].map(option => option.value)')
 
     def test_switches_to_exact_active_session_then_reloads_once(self):
         self.fixture()
@@ -149,6 +158,20 @@ class ExtensionTest(unittest.TestCase):
         self.popup.get_by_label('Default account').fill('')
         self.popup.get_by_role('button', name='Save rules').click()
         expect(self.page.get_by_role('complementary')).to_have_count(0)
+
+    def test_popup_suggests_signed_in_accounts(self):
+        html = PAGE.replace('"personal"', '"home"').replace(VOLTRON, '/:user_id(.:format)')
+        self.fixture('https://github.com/another', html, SIGNED_IN)
+        self.popup.reload()
+        expect(self.popup.get_by_text('Choose a signed-in account or type a username.')).to_be_visible()
+        self.popup.get_by_role('button', name='Add rule').click()
+        fields = [self.popup.get_by_label('Default account'), *self.popup.get_by_label('Account', exact=True).all()]
+        self.assertEqual([self.suggestions(field) for field in fields], [['home', 'work', 'work-2']] * 3)
+
+    def test_popup_without_github_tab_offers_no_suggestions(self):
+        self.popup.reload()
+        expect(self.popup.get_by_text('Open this on a signed-in GitHub tab to choose from your accounts.')).to_be_visible()
+        self.assertEqual(self.suggestions(self.popup.get_by_label('Default account')), [])
 
 
 if __name__ == '__main__':

@@ -9,8 +9,8 @@ This is a preview release, version `0.1.0-pre`.
 1. Add your accounts to [GitHub’s account switcher](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/switching-between-accounts) in the same Chrome profile.
 2. Open `chrome://extensions` and enable **Developer mode**.
 3. Click **Load unpacked** and select this repository’s `extension` folder. No build or install command is required.
-4. Open **GitHub Account Switcher** from the extensions menu. Enter a **Default account**, or leave it blank to switch only on pages matching your rules.
-5. Click **Add rule**. Enter an organization and the username to use, without `@` or a URL. Click **Save rules**. Refresh GitHub tabs opened before installation to activate the extension on those pages.
+4. Open a signed-in GitHub tab, then open **GitHub Account Switcher** from the extensions menu. The account fields suggest the accounts signed in to GitHub’s account switcher, or you can type any username. Choose a **Default account**, or leave it blank to switch only on pages matching your rules.
+5. Click **Add rule**. Enter an organization and choose or type the username to use, without `@` or a URL. Click **Save rules**. Refresh GitHub tabs opened before installation to activate the extension on those pages.
 
 For example, set the default to `octo-personal` and map `octo-labs` to `octo-work`:
 
@@ -31,7 +31,7 @@ If the account is missing, its session has expired, or GitHub refuses the switch
 
 ## Permissions and storage
 
-The extension runs on `https://github.com/*` and requests only `storage`. It has no background service and reads no cookies or tokens. On a mismatch, it sends two requests from the GitHub page: `GET /_side-panels/user.json` and `POST /switch_account`. Chrome attaches your GitHub session cookies to them, as it does for GitHub’s own menu. The extension sends no other network requests. Chrome stores your rules under `settings` in `chrome.storage.sync`. They can sync between Chrome profiles signed in to the same Google account when extension sync is enabled. Open pages pick up changes without reloading. The GitHub tab’s session storage holds the last attempted username and time to prevent repeated switches after a reload.
+The extension runs on `https://github.com/*` and requests only `storage`. It has no background service and reads no cookies or tokens. On a mismatch, it sends two requests from the GitHub page: `GET /_side-panels/user.json` and `POST /switch_account`. When you open the popup, it asks the active GitHub tab for your signed-in accounts, and that tab sends `GET /_side-panels/user.json`. Chrome attaches your GitHub session cookies to these requests, as it does for GitHub’s own menu. The extension sends no other network requests. Chrome stores your rules under `settings` in `chrome.storage.sync`. They can sync between Chrome profiles signed in to the same Google account when extension sync is enabled. Open pages pick up changes without reloading. The GitHub tab’s session storage holds the last attempted username and time to prevent repeated switches after a reload.
 
 ```json
 {
@@ -42,7 +42,7 @@ The extension runs on `https://github.com/*` and requests only `storage`. It has
 
 ## Verification and limits
 
-The browser suite loads the unpacked extension into a clean Chromium profile. GitHub URLs are intercepted with local page fixtures. No real account is used. The suite tests the popup, Chrome storage updates, and owner routing on repository, pull request, and issue pages. It also tests the switch request and its session cookie, the reload without a retry, and the sign-in link.
+The browser suite loads the unpacked extension into a clean Chromium profile. GitHub URLs are intercepted with local page fixtures. No real account is used. The suite tests the popup, its signed-in account suggestions, Chrome storage updates, and owner routing on repository, pull request, and issue pages. It also tests the switch request and its session cookie, the reload without a retry, and the sign-in link.
 
 ```sh
 python3 -m venv .venv

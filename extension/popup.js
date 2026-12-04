@@ -51,6 +51,14 @@
     if (dirty) status('Saved rules changed. Save to replace them with your edits.');
     else show(changes.settings.newValue, 'Rules updated');
   });
+  chrome.tabs.query({ active: true, currentWindow: true })
+    .then(([tab]) => chrome.tabs.sendMessage(tab.id, 'accounts'))
+    .catch(() => [])
+    .then(logins => {
+      $('#accounts').replaceChildren(...logins.map(login => new Option(login)));
+      $('#accounts-hint').textContent = logins.length ? 'Choose a signed-in account or type a username.'
+        : 'Open this on a signed-in GitHub tab to choose from your accounts.';
+    });
   const initial = revision;
   chrome.storage.sync.get('settings').then(({ settings }) => {
     if (initial === revision) show(settings, 'Saved in Chrome storage');
