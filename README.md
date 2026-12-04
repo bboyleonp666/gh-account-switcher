@@ -25,7 +25,7 @@ Tell it which account you use for each organization. When a GitHub page shows th
 6. Enter an organization and the account to use there.
 7. Click **Save rules**.
 
-The account fields suggest the accounts that you are signed in to. If a GitHub tab was open before you installed the extension, refresh it.
+Open the extension on a GitHub tab, and the account fields suggest the accounts that you are signed in to. If a GitHub tab was open before you installed the extension, refresh it so the extension can switch accounts there.
 
 A rule covers every repository under its owner, and the owner can be an organization or a user. For example, set the default account to `octo-personal` and add a rule that maps `octo-labs` to `octo-work`:
 
@@ -43,7 +43,7 @@ If the account is not signed in, or its session has expired, the card shows a **
 
 ## Privacy
 
-The extension runs only on `github.com`, and its only other permission is `storage`. It reads no cookies or tokens. It sends requests only to GitHub, the same requests that GitHub's own account menu sends. Chrome keeps your rules in its extension storage.
+The extension runs only on `github.com`. It also uses `storage` for your rules and `scripting` to read your signed-in accounts from the GitHub tab when you open it. It reads no cookies or tokens. It sends requests only to GitHub, the same requests that GitHub's own account menu sends. Chrome keeps your rules in its extension storage.
 
 ## Limitations
 

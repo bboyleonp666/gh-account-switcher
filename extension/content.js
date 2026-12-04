@@ -84,12 +84,6 @@
     });
   }
 
-  chrome.runtime.onMessage.addListener((message, sender, reply) => {
-    if (message !== 'accounts') return false;
-    GitHubSession.logins().then(reply);
-    return true;
-  });
-
   // Re-evaluate after a GitHub Turbo visit, a history restore, or a metadata change.
   document.addEventListener('visibilitychange', render);
   document.addEventListener('turbo:before-cache', clear);

@@ -131,7 +131,12 @@
     else show(changes.settings.newValue, 'Rules updated');
   });
   chrome.tabs.query({ active: true, currentWindow: true })
-    .then(([tab]) => chrome.tabs.sendMessage(tab.id, 'accounts'))
+    .then(async ([tab]) => {
+      const target = { tabId: tab.id };
+      await chrome.scripting.executeScript({ target, files: ['github-session.js'] });
+      const [{ result }] = await chrome.scripting.executeScript({ target, func: () => GitHubSession.logins() });
+      return result;
+    })
     .catch(() => [])
     .then(accounts => {
       logins = accounts;
