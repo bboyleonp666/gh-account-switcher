@@ -28,7 +28,7 @@ PAGE = '''<!doctype html><meta name="user-login" content="personal">
 </ul><script>
 let log = JSON.parse(sessionStorage.testEvents || '[]');
 function record(event) { log.push(event); sessionStorage.testEvents = JSON.stringify(log); }
-document.querySelector('header button').onclick = event => {
+document.querySelector('button[data-login]').onclick = event => {
   record('profile'); event.target.ariaLabel = 'Close user navigation menu';
   setTimeout(() => document.querySelector('[role="heading"]').hidden = false, 30);
 };
@@ -91,6 +91,13 @@ class ExtensionTest(unittest.TestCase):
         expect(self.page.get_by_role('complementary')).to_have_count(0)
         self.page.evaluate('document.querySelector(\'[name="user-login"]\').content = "personal"')
         expect(self.page.get_by_text('Use @work for octo-labs')).to_be_visible()
+
+    def test_profile_button_outside_header(self):
+        html = PAGE.replace('<header>', '<div>').replace('</header>', '</div>')
+        self.fixture(html=html)
+        self.page.wait_for_timeout(500)
+        self.assertEqual(json.loads(self.page.evaluate('sessionStorage.testEvents || "[]"')),
+                         ['profile', 'switcher', 'WoRKPerson'])
 
     def test_ambiguous_login_is_not_clicked(self):
         html = PAGE.replace('>work-2<', '>work<')
