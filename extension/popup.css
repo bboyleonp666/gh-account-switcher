@@ -1,14 +1,14 @@
 :root {
-  --bg: light-dark(#f5f7f5, #141b19);
-  --panel: light-dark(#ffffff, #1d2623);
-  --ink: light-dark(#182823, #e5f0eb);
-  --muted: light-dark(#52675e, #abbbb3);
-  --line: light-dark(#cfdbd4, #43534a);
-  --accent: light-dark(#12634c, #9be0bd);
-  --soft: light-dark(#e8f2ec, #293a32);
-  --error: light-dark(#a62d26, #ffada2);
-  --menu-bg: light-dark(#ffffff, #222d29);
-  --menu-active: light-dark(#e3f0e8, #2f4439);
+  --bg: light-dark(#f5f7f5, #0f1113);
+  --panel: light-dark(#ffffff, #1d2024);
+  --ink: light-dark(#182823, #eef1f4);
+  --muted: light-dark(#52675e, #a9b1ba);
+  --line: light-dark(#cfdbd4, #3d434a);
+  --accent: light-dark(#12634c, #6fdda6);
+  --soft: light-dark(#e8f2ec, #2a2f35);
+  --error: light-dark(#a62d26, #ff9b8f);
+  --menu-bg: light-dark(#ffffff, #262a30);
+  --menu-active: light-dark(#e3f0e8, #363d45);
   --font-size: 14px;
   --menu-font-size: 15px;
 }
@@ -50,6 +50,7 @@ footer { padding: 8px 16px 16px; display: flex; align-items: center; justify-con
 #status { color: var(--muted); font-size: .86rem; }
 #status.error { color: var(--error); }
 .primary { flex: none; padding: 9px 14px; border: 0; background: var(--accent); color: var(--panel); }
+.primary:disabled { opacity: 1; background: var(--soft); color: var(--muted); }
 [aria-expanded="true"] { anchor-name: --account-field; }
 #accounts {
   position-anchor: --account-field; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
