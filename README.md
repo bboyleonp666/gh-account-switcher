@@ -2,6 +2,8 @@
 
 Use one GitHub account for work repositories and another for other owners. This Chrome extension compares the account shown on the page with your saved rule. If they differ, it sends the same request as GitHub’s account switcher to switch to the matching account. That account must already be signed in. Otherwise, the extension shows a link to sign in as that account.
 
+This is a preview release, version `0.1.0-pre`.
+
 ## Install and configure
 
 1. Add your accounts to [GitHub’s account switcher](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/switching-between-accounts) in the same Chrome profile.
