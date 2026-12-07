@@ -9,11 +9,21 @@ Tell it which account you use for each organization. When a GitHub page shows th
 
 ## Install
 
-1. Download [the code as a ZIP](https://github.com/bboyleonp666/gh-account-switcher/archive/refs/heads/main.zip) and unzip it.
-2. Open `chrome://extensions`.
-3. Turn on **Developer mode**.
-4. Click **Load unpacked**.
-5. Select the `extension` folder from the unzipped code.
+1. Download [gh-account-switcher.zip](https://github.com/bboyleonp666/gh-account-switcher/releases/latest/download/gh-account-switcher.zip) from the [latest release](https://github.com/bboyleonp666/gh-account-switcher/releases/latest), and unzip it.
+2. Move the `gh-account-switcher` folder to a place where you will keep it, such as your Documents folder. Chrome runs the extension from this folder.
+3. Open `chrome://extensions`.
+4. Turn on **Developer mode**.
+5. Click **Load unpacked**.
+6. Select the `gh-account-switcher` folder.
+
+## Update
+
+Chrome does not update an extension that you loaded with **Load unpacked**. To install a newer release:
+
+1. Write down your rules. Removing the extension deletes them.
+2. Open `chrome://extensions`, and click **Remove** on the **GitHub Account Switcher** card.
+3. Follow the [install steps](#install) with the new release.
+4. Enter your rules again.
 
 ## Set up
 
