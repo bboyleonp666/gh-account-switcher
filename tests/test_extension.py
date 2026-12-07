@@ -35,6 +35,10 @@ SIGNED_IN = {'stashedAccounts': [
     {'login': 'Home', 'name': 'Home', 'avatarUrl': '', 'userSessionId': 1},
     {'login': 'work-2', 'name': 'work', 'avatarUrl': '', 'userSessionId': 11},
 ]}
+BOTH = {'stashedAccounts': [
+    {'login': 'home', 'name': 'Home', 'avatarUrl': '', 'userSessionId': 1},
+    {'login': 'work', 'name': 'Person', 'avatarUrl': '', 'userSessionId': 22},
+]}
 ACCEPTED = {'success': True, 'return_to': None}
 
 
@@ -79,9 +83,10 @@ class ExtensionTest(unittest.TestCase):
 
     def fixture(self, url=PULL, html=PAGE, accounts=ACCOUNTS, status=200, result=ACCEPTED, live='personal'):
         self.loads, self.switches = [], []
+        pages = html if isinstance(html, list) else [html]
         def page(route):
             self.loads.append(route.request.url)
-            route.fulfill(content_type='text/html', body=html)
+            route.fulfill(content_type='text/html', body=pages[(len(self.loads) - 1) % len(pages)])
         def switch(route):
             self.switches.append((route.request.method, form(route.request), route.request.all_headers()))
             route.fulfill(status=status, json=result)
@@ -142,6 +147,22 @@ class ExtensionTest(unittest.TestCase):
         self.fixture(status=422, result={'error': 'Unable to switch', 'reason': 'invalid'})
         expect(self.page.get_by_role('link', name='Sign in as @work')).to_be_visible()
         self.assertEqual((len(self.switches), len(self.loads)), (1, 1))
+
+    def test_owner_route_from_react_code_view_keeps_organization_account(self):
+        html = PAGE.replace('"personal"', '"work"').replace(VOLTRON, '/$owner/$repo/pull/$number')
+        self.fixture(html=html, accounts=BOTH, live='work')
+        self.page.wait_for_timeout(1000)
+        self.assertEqual((len(self.switches), len(self.loads)), (0, 1))
+        expect(self.page.get_by_role('complementary')).to_have_count(0)
+
+    def test_page_that_wants_another_account_after_switching_does_not_switch_back(self):
+        wants_work = PAGE.replace(VOLTRON, '/:user_id/:repository/pull/:id')
+        wants_home = PAGE.replace('"personal"', '"work"').replace(VOLTRON, '/settings/profile')
+        self.fixture(html=[wants_work, wants_home], accounts=BOTH)
+        self.until(lambda: len(self.loads) >= 2, 'no reload after the switch')
+        self.page.wait_for_timeout(1500)
+        self.assertEqual((len(self.switches), len(self.loads)), (1, 2))
+        expect(self.page.get_by_text('could not switch to @home')).to_be_visible()
 
     def test_special_routes_default_and_signed_out(self):
         self.fixture('https://github.com/another', PAGE.replace(VOLTRON, '/:user_id(.:format)'), NONE)
