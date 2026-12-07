@@ -20,11 +20,10 @@ Tell it which account you use for each organization. When a GitHub page shows th
 
 Chrome does not update an extension that you loaded with **Load unpacked**. To install a newer release:
 
-1. Download [gh-account-switcher.zip](https://github.com/bboyleonp666/gh-account-switcher/releases/latest/download/gh-account-switcher.zip), and unzip it.
-2. Open the folder that you loaded in Chrome. Delete its files, and copy in the files from the new `gh-account-switcher` folder.
-3. Open `chrome://extensions`, and click the circular **Reload** arrow on the **GitHub Account Switcher** card.
-
-Chrome keeps your rules because the extension stays in the same folder. If you load a release from a different folder, Chrome treats it as a different extension, and your rules do not carry over.
+1. Write down your rules. Removing the extension deletes them.
+2. Open `chrome://extensions`, and click **Remove** on the **GitHub Account Switcher** card.
+3. Follow the [install steps](#install) with the new release.
+4. Enter your rules again.
 
 ## Set up
 
