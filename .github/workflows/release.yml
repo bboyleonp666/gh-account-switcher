@@ -51,15 +51,13 @@ jobs:
           git commit -am "chore(release): v$VERSION"
           git push origin HEAD:main
       - name: Package the extension
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          cp -R extension "gh-account-switcher-v$VERSION"
-          zip -qr "gh-account-switcher-v$VERSION.zip" "gh-account-switcher-v$VERSION"
+          cp -R extension gh-account-switcher
+          zip -qr gh-account-switcher.zip gh-account-switcher
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
         run: >
-          gh release create "v$VERSION" "gh-account-switcher-v$VERSION.zip"
+          gh release create "v$VERSION" gh-account-switcher.zip
           --target "$(git rev-parse HEAD)" --title "v$VERSION" --generate-notes
