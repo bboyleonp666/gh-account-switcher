@@ -37,14 +37,15 @@ globalThis.GitHubSession ??= (() => {
     const lock = 'gh-account-switcher:last-attempt';
     try {
       const previous = JSON.parse(sessionStorage.getItem(lock));
-      if (previous?.target === target && previous.time > Date.now() - 30_000) return 'failed';
+      if ((previous?.target === target || previous?.path === location.pathname) &&
+          previous.time > Date.now() - 30_000) return 'failed';
       const [live, stashed] = await Promise.all([liveLogin().catch(() => null), stashedAccounts()]);
       if (live === target) return 'active';
       // GitHub omits userSessionId for an expired session.
       const account = stashed.find(account =>
         typeof account.userSessionId === 'number' && account.login.toLowerCase() === target);
       if (!account || !stillWanted()) return 'failed';
-      sessionStorage.setItem(lock, JSON.stringify({ target, time: Date.now() }));
+      sessionStorage.setItem(lock, JSON.stringify({ target, path: location.pathname, time: Date.now() }));
       const body = new FormData();
       body.append('user_session_id', String(account.userSessionId));
       body.append('from', 'nav_panel');
