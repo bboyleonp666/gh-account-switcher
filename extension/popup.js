@@ -1,5 +1,7 @@
 (() => {
   const $ = selector => document.querySelector(selector);
+  const manifest = chrome.runtime.getManifest();
+  $('#version').textContent = `v${manifest.version_name ?? manifest.version}`;
   const fields = $('#fields'), rows = $('#rows'), save = $('#save'), menu = $('#accounts');
   let dirty = false, firstRun = false, revision = 0, logins = [];
   let menuState = { field: null, query: '', active: -1 };

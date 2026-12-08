@@ -1,5 +1,6 @@
 """Run against an unpacked extension and intercepted GitHub pages, never a real account."""
 import hashlib
+import json
 import re
 import tempfile
 import unittest
@@ -180,6 +181,10 @@ class ExtensionTest(unittest.TestCase):
         expect(self.page.get_by_role('complementary')).to_have_count(0)
         self.page.evaluate('document.querySelector(\'[name="user-login"]\').content = "personal"')
         expect(self.page.get_by_text('Use @work for octo-labs')).to_be_visible()
+
+    def test_popup_shows_installed_version(self):
+        manifest = json.loads((EXTENSION / 'manifest.json').read_text())
+        expect(self.popup.get_by_role('banner')).to_contain_text(f"v{manifest.get('version_name', manifest['version'])}")
 
     def test_popup_save_validation_removal_and_live_sync(self):
         self.fixture(accounts=NONE)

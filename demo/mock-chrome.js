@@ -33,5 +33,8 @@
         return [{ result: func && [...logins] }];
       },
     },
+    runtime: {
+      getManifest: () => ({ version: '1.2.3', version_name: '1.2.3-pre' }),
+    },
   };
 })();
